@@ -1,0 +1,7 @@
+# 视频 12P《10_Langchain环境搭建_通义模型应用》同款依赖版本
+langchain-community==0.3.27
+dashscope==1.23.7
+
+# Web 应用与配置
+flask>=3.0
+python-dotenv>=1.0
