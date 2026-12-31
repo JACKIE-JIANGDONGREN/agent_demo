@@ -2,6 +2,11 @@
 langchain-community==0.3.27
 dashscope==1.23.7
 
+# 视频 13P《11_Langchain环境搭建_其它模型应用》依赖
+langchain-openai==0.3.35
+langchain-deepseek==0.1.4
+zhipuai==2.1.5.20250825
+
 # Web 应用与配置
 flask>=3.0
 python-dotenv>=1.0

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>LangChain × 通义千问 · LLM 应用</title>
+<title>LangChain × 多模型 · LLM 应用</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235b4bff'/%3E%3Cpath d='M32 12l5 12 12 5-12 5-5 12-5-12-12-5 12-5 5-12z' fill='%23fff'/%3E%3C/svg%3E">
 <style>
   :root{
@@ -82,6 +82,19 @@
   .badge-mode.live i{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.16)}
   .badge-mode.demo{background:#fff4df;color:#9a6200;border-color:#ffe3b0}
   .badge-mode.demo i{background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.16)}
+  .provider-picker{display:inline-flex;align-items:center}
+  .provider-picker select{
+    appearance:none;-webkit-appearance:none;
+    font:inherit;font-size:12.5px;font-weight:500;color:#3a3560;
+    padding:6px 28px 6px 12px;border-radius:999px;
+    border:1px solid #dcd8f4;background:#fff;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' fill='none' stroke='%236f6c8a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 10px center;background-size:11px;
+    cursor:pointer;outline:none;max-width:240px;
+    transition:border-color .18s,box-shadow .18s;
+  }
+  .provider-picker select:hover{border-color:#bfb4ff}
+  .provider-picker select:focus-visible{border-color:#b9adff;box-shadow:0 0 0 3px rgba(91,75,255,.14)}
 
   /* ---------- 演示模式提示条 ---------- */
   .banner{
@@ -303,19 +316,22 @@
         </svg>
       </div>
       <div class="brand-text">
-        <h1>LangChain × 通义千问</h1>
-        <p>LLM 应用 · 环境搭建与模型接入</p>
+        <h1>LangChain × 多模型</h1>
+        <p>LLM 应用 · 通义千问 / DeepSeek / Kimi / 智谱 / OpenAI 兼容</p>
       </div>
     </div>
     <div class="top-right">
+      <label class="provider-picker" title="切换模型提供方">
+        <select id="providerSelect" aria-label="选择模型提供方"></select>
+      </label>
       <span class="badge badge-model" id="modelBadge">qwen-plus</span>
       <span class="badge badge-mode loading" id="modeBadge"><i></i>连接中…</span>
     </div>
   </header>
 
   <div class="banner hidden" id="demoBanner">
-    <span>当前为演示模式：未检测到 <code>DASHSCOPE_API_KEY</code>，回答为内置示例。在 <code>.env</code> 中配置百炼 API-KEY 后自动切换为真实通义千问。</span>
-    <a href="https://bailian.console.aliyun.com/?tab=model#/api-key" target="_blank" rel="noopener noreferrer">前往百炼控制台申请 →</a>
+    <span id="demoBannerText"></span>
+    <a id="demoBannerLink" href="#" target="_blank" rel="noopener noreferrer">前往控制台申请 →</a>
   </div>
 
   <section class="chat" id="chat" role="log" aria-live="polite">
@@ -326,8 +342,8 @@
           <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/>
         </svg>
       </div>
-      <h2>你好，我是 <span class="hl">通义千问</span></h2>
-      <p class="lead">通过 LangChain 的 <code>tongyi.Tongyi</code> 接入大模型，输入问题即可对话；支持 invoke 一次性回答与 stream 流式输出。</p>
+      <h2>你好，我是 <span class="hl" id="welcomeName">通义千问</span></h2>
+      <p class="lead" id="welcomeLead">通过 LangChain 的 <code>tongyi.Tongyi</code> 接入通义千问，输入问题即可对话；支持 invoke 一次性回答与 stream 流式输出，右上角可切换其它模型。</p>
       <div class="chips" id="chips">
         <button class="chip" type="button" data-q="夏天适合吃什么水果?">
           <span><span class="tag">教程同款问题</span>夏天适合吃什么水果?</span>
@@ -365,7 +381,7 @@
         </button>
       </div>
     </div>
-    <p class="foot">视频 12P《Langchain环境搭建_通义模型应用》配套应用 · <code>from langchain_community.llms import tongyi</code></p>
+    <p class="foot">视频 12P / 13P《Langchain环境搭建》配套应用 · 通义千问 · DeepSeek · Kimi · 智谱 · OpenAI 兼容</p>
   </footer>
 </main>
 
@@ -381,6 +397,9 @@
   const modeBadge = $('#modeBadge');
   const modelBadge = $('#modelBadge');
   const demoBanner = $('#demoBanner');
+  const demoBannerText = $('#demoBannerText');
+  const demoBannerLink = $('#demoBannerLink');
+  const providerSelect = $('#providerSelect');
   const chipsEl = $('#chips');
 
   const SPARK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>';
@@ -388,7 +407,7 @@
   const STOP_ICON = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>';
   const THINKING_HTML = '<p class="thinking">正在思考<i class="dot"></i><i class="dot"></i><i class="dot"></i></p>';
 
-  const state = { busy: false, controller: null, mode: 'demo', model: 'qwen-plus' };
+  const state = { busy: false, controller: null, mode: 'demo', model: 'qwen-plus', provider: 'qwen', providers: [] };
 
   /* ---------------- 工具函数 ---------------- */
 
@@ -484,20 +503,68 @@
     chatEl.scrollTop = chatEl.scrollHeight;
   }
 
-  function applyStatus(d) {
-    state.mode = d.mode === 'live' ? 'live' : 'demo';
-    state.model = d.model || 'qwen-plus';
+  function currentProvider() {
+    return state.providers.find((p) => p.id === state.provider) || state.providers[0] || null;
+  }
+
+  function applyProvider(p) {
+    if (!p) return;
+    state.provider = p.id;
+    state.model = p.model || '';
+    state.mode = p.configured ? 'live' : 'demo';
+
+    if (providerSelect) providerSelect.value = p.id;
     modelBadge.textContent = state.model;
+
+    const nameEl = document.getElementById('welcomeName');
+    const leadEl = document.getElementById('welcomeLead');
+    if (nameEl) nameEl.textContent = p.name;
+    if (leadEl) {
+      leadEl.innerHTML = '通过 LangChain 的 <code>' + escapeHtml(p.engine) + '</code> 接入' + escapeHtml(p.name)
+        + '，输入问题即可对话；支持 invoke 一次性回答与 stream 流式输出，右上角可切换其它模型。';
+    }
 
     if (state.mode === 'live') {
       modeBadge.className = 'badge badge-mode live';
-      modeBadge.innerHTML = '<i></i>实时 · 通义千问';
+      modeBadge.innerHTML = '<i></i>实时 · ' + escapeHtml(p.name);
       demoBanner.classList.add('hidden');
     } else {
       modeBadge.className = 'badge badge-mode demo';
       modeBadge.innerHTML = '<i></i>演示模式';
+      demoBannerText.innerHTML = '当前为演示模式：未检测到 <code>' + escapeHtml(p.env_key)
+        + '</code>，回答为内置示例。在 <code>.env</code> 中配置后自动切换为真实' + escapeHtml(p.name) + '。';
+      demoBannerLink.href = p.console_url || '#';
+      demoBannerLink.textContent = '前往' + p.vendor + '控制台申请 →';
       demoBanner.classList.remove('hidden');
     }
+  }
+
+  function applyStatus(d) {
+    const list = Array.isArray(d.providers) ? d.providers : [];
+    state.providers = list;
+
+    if (providerSelect) {
+      providerSelect.innerHTML = '';
+      for (const p of list) {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = p.name + ' · ' + p.model + (p.configured ? '' : '（演示）');
+        providerSelect.appendChild(opt);
+      }
+    }
+
+    const active = list.find((p) => p.id === d.provider) || list[0];
+    if (active) {
+      applyProvider(active);
+      return;
+    }
+
+    state.mode = d.mode === 'live' ? 'live' : 'demo';
+    state.model = d.model || 'qwen-plus';
+    modelBadge.textContent = state.model;
+    modeBadge.className = 'badge badge-mode ' + state.mode;
+    modeBadge.innerHTML = '<i></i>' + (state.mode === 'live' ? '实时' : '演示模式');
+    demoBanner.classList.toggle('hidden', state.mode === 'live');
   }
 
   /* ---------------- 消息渲染 ---------------- */
@@ -536,7 +603,8 @@
     const meta = document.createElement('div');
     meta.className = 'meta';
     const nameEl = document.createElement('span');
-    nameEl.textContent = '通义千问 · ' + state.model;
+    const provider = currentProvider();
+    nameEl.textContent = (provider ? provider.name : '模型') + ' · ' + state.model;
     const timeEl = document.createElement('span');
     timeEl.textContent = '正在生成…';
     meta.append(nameEl, timeEl);
@@ -582,7 +650,7 @@
     const resp = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question }),
+      body: JSON.stringify({ question, provider: state.provider }),
       signal
     });
     const data = await resp.json().catch(() => ({}));
@@ -599,7 +667,7 @@
     const resp = await fetch('/api/chat/stream', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question }),
+      body: JSON.stringify({ question, provider: state.provider }),
       signal
     });
     if (!resp.ok) {
@@ -625,7 +693,7 @@
         buf = buf.slice(idx + 2);
         const ev = parseSSE(raw);
         if (ev.event === 'meta') {
-          if (ev.data.model) { modelBadge.textContent = ev.data.model; }
+          if (ev.data.model) { state.model = ev.data.model; modelBadge.textContent = ev.data.model; }
         } else if (ev.event === 'token') {
           acc += (ev.data.text || '');
           scheduleRender(ai, acc);
@@ -740,6 +808,13 @@
       const chip = e.target.closest('.chip');
       if (chip) doSend(chip.dataset.q || chip.textContent);
     });
+
+    if (providerSelect) {
+      providerSelect.addEventListener('change', () => {
+        const p = state.providers.find((x) => x.id === providerSelect.value);
+        if (p) applyProvider(p);
+      });
+    }
   }
 
   async function init() {
